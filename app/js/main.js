@@ -1,5 +1,5 @@
 // Start-up, navigation and routing.
-import { html, toast } from './ui.js';
+import { html, toast, phone } from './ui.js';
 import { wireCharts } from './chart.js';
 import { ROUTES, NAV, PARENT } from './routes.js';
 
@@ -42,7 +42,7 @@ addEventListener('online', net); addEventListener('offline', net); net();
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.installPrompt = e; });
 addEventListener('unhandledrejection', e => { console.error(e.reason); toast(`সমস্যা হয়েছে: ${e.reason?.message ?? ''}`, true); });
 
-if ('serviceWorker' in navigator) {
+if ('serviceWorker' in navigator && !phone) { // the Android app already holds every file
   const had = Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker.addEventListener('controllerchange', () => toast(had ? 'নতুন সংস্করণ এসেছে। পরের বার খুললে চালু হবে।' : 'অ্যাপটি এখন ইন্টারনেট ছাড়াও চলবে।'));
   navigator.serviceWorker.register('sw.js').catch(e => console.warn('Offline copy not available:', e.message));

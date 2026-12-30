@@ -27,10 +27,16 @@ export function ask(title, text, yes = 'হ্যাঁ', danger = false) {
   });
 }
 
+/** The Android app (android/MainActivity.java) saves files and prints through this object. It is absent in a browser. */
+export const phone = window.AndroidApp;
+
+/** Saves a text file. Resolves to false only when the phone user cancels or the file cannot be written. */
 export function download(name, text, type) {
+  if (phone) return new Promise(done => { window.androidSaved = done; phone.save(name, type.split(';')[0], text); });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  return Promise.resolve(true);
 }
 
 export const badge = refs => { if (refs?.length && refs.every(x => x === 'definition')) return html`<span class="grade gA">গাণিতিক সূত্র</span>`; const g = weakest(refs); return html`<span class="grade g${g}" title="প্রমাণের মান">${g}: ${GRADE[g].label}</span>`; };

@@ -1,5 +1,5 @@
 // Screens that read and write farm records: calculators, ponds, record forms, business, reports, settings.
-import { html, today, bnDate, money, toast, ask, download, badge, refList, warn, links, empty, back } from './ui.js';
+import { html, today, bnDate, money, toast, ask, download, badge, refList, warn, links, empty, back, phone } from './ui.js';
 import { bn, parseNum, convert, UNITS, CALC, CALCS, CALC_GROUPS, runCalc } from './calc.js';
 import { SCHEMA, STORES } from './schema.js';
 import * as DB from './db.js';
@@ -220,21 +220,21 @@ export async function reports([id], q) {
     after(root) {
       root.querySelector('#rf').addEventListener('submit', e => { e.preventDefault(); const p = new URLSearchParams([...new FormData(e.target)].filter(x => x[1])); location.hash = `#/reports/${id}${p.size ? `?${p}` : ''}`; });
       root.querySelector('#csv')?.addEventListener('click', () => download(`${id}-${today()}.csv`, DB.toCSV(r.cols, r.rows), 'text/csv;charset=utf-8'));
-      root.querySelector('#print')?.addEventListener('click', () => window.print());
+      root.querySelector('#print')?.addEventListener('click', () => (phone ? phone.print(document.title) : window.print()));
     } };
 }
 
 /* ---------- settings ---------- */
 export async function settings() {
-  const est = await navigator.storage?.estimate?.().catch(() => null), kept = await navigator.storage?.persisted?.().catch(() => false), ready = Boolean(navigator.serviceWorker?.controller && await caches.match('./').catch(() => null));
+  const est = await navigator.storage?.estimate?.().catch(() => null), kept = await navigator.storage?.persisted?.().catch(() => false), ready = Boolean(phone) || Boolean(navigator.serviceWorker?.controller && await caches.match('./').catch(() => null));
   const countAll = async () => sum(await Promise.all(STORES.map(async s => (await DB.all(s)).length)), n => n), total = await countAll();
   return { title: 'সেটিংস', body: html`<h1>সেটিংস</h1>
     <section><h2>ব্যাকআপ</h2><p>সব তথ্য শুধু এই ফোন বা কম্পিউটারের ব্রাউজারে থাকে। ব্রাউজারের তথ্য মুছলে বা ফোন হারালে তথ্য চলে যাবে। সপ্তাহে একবার ব্যাকআপ নিন।</p><p>এখন ${bn(total)}টি রেকর্ড আছে।</p><p class="row"><button class="btn" id="save">ব্যাকআপ ফাইল নামান</button><label class="btn ghost" for="load">ব্যাকআপ থেকে ফেরান</label><input type="file" id="load" class="sr" accept=".json,application/json"></p></section>
-    <section><h2>ইন্টারনেট ছাড়া ব্যবহার</h2><p>${ready ? 'অ্যাপটি অফলাইনে চলার জন্য প্রস্তুত।' : 'অফলাইন কপি এখনও তৈরি হয়নি। একবার ইন্টারনেটে খুলে পাতাটি আবার লোড করুন।'} ${kept ? 'ব্রাউজার তথ্য স্থায়ীভাবে রাখছে।' : ''}</p>${est?.usage ? html`<p class="muted">জায়গা ব্যবহার: ${bn(est.usage / 1048576, 1)} MB</p>` : ''}<table class="data"><tbody><tr><td>পাঠ, মাছ, রোগ, জরুরি পাতা, খোঁজা</td><td>অফলাইনে চলে</td></tr><tr><td>ক্যালকুলেটর, ডায়েরি, প্রতিবেদন, ব্যাকআপ</td><td>অফলাইনে চলে</td></tr><tr><td>সহকারী</td><td>অফলাইনে চলে</td></tr><tr><td>উৎসের লিংক ও FAO রোগের ছবি</td><td>ইন্টারনেট লাগে</td></tr><tr><td>প্রথমবার খোলা ও নতুন সংস্করণ</td><td>ইন্টারনেট লাগে</td></tr></tbody></table><p class="row"><button class="btn" id="install" hidden>ফোনে অ্যাপ হিসেবে বসান</button></p><p>বোতাম না দেখালে Chrome এর মেনু থেকে “Add to Home screen” বা “Install app” বেছে নিন।</p></section>
+    <section><h2>ইন্টারনেট ছাড়া ব্যবহার</h2><p>${ready ? 'অ্যাপটি অফলাইনে চলার জন্য প্রস্তুত।' : 'অফলাইন কপি এখনও তৈরি হয়নি। একবার ইন্টারনেটে খুলে পাতাটি আবার লোড করুন।'} ${kept ? 'ব্রাউজার তথ্য স্থায়ীভাবে রাখছে।' : ''}</p>${est?.usage ? html`<p class="muted">জায়গা ব্যবহার: ${bn(est.usage / 1048576, 1)} MB</p>` : ''}<table class="data"><tbody><tr><td>পাঠ, মাছ, রোগ, জরুরি পাতা, খোঁজা</td><td>অফলাইনে চলে</td></tr><tr><td>ক্যালকুলেটর, ডায়েরি, প্রতিবেদন, ব্যাকআপ</td><td>অফলাইনে চলে</td></tr><tr><td>সহকারী</td><td>অফলাইনে চলে</td></tr><tr><td>উৎসের লিংক ও FAO রোগের ছবি</td><td>ইন্টারনেট লাগে</td></tr><tr><td>প্রথমবার খোলা ও নতুন সংস্করণ</td><td>ইন্টারনেট লাগে</td></tr></tbody></table>${!phone && html`<p class="row"><button class="btn" id="install" hidden>ফোনে অ্যাপ হিসেবে বসান</button></p><p>বোতাম না দেখালে Chrome এর মেনু থেকে “Add to Home screen” বা “Install app” বেছে নিন।</p>`}</section>
     <section><h2>আরও</h2>${links([{ to: 'r/users', title: 'ব্যবহারকারী' }, { to: 'r/farms', title: 'খামার' }, { to: 'r/notifications', title: 'মনে করিয়ে দিন', text: 'তারিখ এলে হোমে দেখাবে' }, { to: 'reviews', title: 'বিষয়বস্তু পর্যালোচনা', text: 'কোন পাতা বিশেষজ্ঞ দেখেছেন' }, { to: 'refs', title: 'তথ্যের উৎস' }])}</section>
     <section><h2>এই অ্যাপ সম্পর্কে</h2><p>তথ্য FAO, SRAC, WorldFish, মৎস্য অধিদপ্তর ও গবেষণা প্রবন্ধ থেকে নেওয়া। কোনো মৎস্য বিশেষজ্ঞ এখনও পুরো অ্যাপ পর্যালোচনা করেননি। তাই এটি শেখার সহায়ক, বিশেষজ্ঞের বিকল্প নয়।</p></section>`,
     after(root) {
-      root.querySelector('#save').onclick = async () => { download(`fish-farm-backup-${today()}.json`, JSON.stringify(await DB.exportAll()), 'application/json'); toast('ব্যাকআপ নামানো হয়েছে'); };
+      root.querySelector('#save').onclick = async () => { download(`fish-farm-backup-${today()}.json`, JSON.stringify(await DB.exportAll()), 'application/json').then(ok => toast(ok ? 'ব্যাকআপ নামানো হয়েছে' : 'ব্যাকআপ রাখা হয়নি', !ok)); };
       root.querySelector('#load').onchange = async e => {
         const file = e.target.files[0]; e.target.value = ''; if (!file) return;
         try {
@@ -244,6 +244,6 @@ export async function settings() {
           await DB.restore(b); toast('ব্যাকআপ ফেরানো হয়েছে'); location.hash = '#/';
         } catch (x) { toast(x.message, true); }
       };
-      const b = root.querySelector('#install'); if (window.installPrompt) { b.hidden = false; b.onclick = async () => { window.installPrompt.prompt(); await window.installPrompt.userChoice; window.installPrompt = null; b.hidden = true; }; }
+      const b = root.querySelector('#install'); if (b && window.installPrompt) { b.hidden = false; b.onclick = async () => { window.installPrompt.prompt(); await window.installPrompt.userChoice; window.installPrompt = null; b.hidden = true; }; }
     } };
 }
