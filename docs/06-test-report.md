@@ -1,6 +1,6 @@
 # Test report
 
-Version 1.1, tested on 30 December 2026 on Windows 11.
+Version 1.2, tested on 30 December 2026 on Windows 11. Version 1.2 adds the Windows and Android app files. The learning content is the same as in 1.1.
 
 ## Automatic tests
 
@@ -19,6 +19,15 @@ Version 1.1, tested on 30 December 2026 on Windows 11.
 | Forms | Every record form opens, saves and keeps each value. Every calculator runs through its own screen. |
 | Reports | All 14 build, columns match, totals agree between reports, date filter works |
 | Offline package | Every loaded file is in the offline list, and the version matches the files |
+
+## App files
+
+| File | What was checked |
+|---|---|
+| `FishAcademy.exe` | Both test halves passed in Edge on a build that also holds the test page. The released file opened its own window, a second start did not open a second server, and only files packed inside it are served. |
+| `fish-academy.apk` | Built and signed. Google's `apksigner` accepts the signature and `zipalign` the alignment. The web files were taken out of the finished APK and run at phone size in a desktop browser with a stand-in for the phone's save and print functions: every linked screen opened without an error, saving a backup and cancelling it gave the right message. |
+
+**The APK has not been started on a phone or an emulator.** Its Android part (saving files, printing, choosing a photo, the back button, keeping records after closing) is therefore untested. `android/check.py` tests these on an emulator when GitHub runs `.github/workflows/android.yml`.
 
 ## Checked by hand in the browser
 
@@ -65,7 +74,7 @@ Added: natural-habitat facts for 19 species, the gulsha protocol, lessons on org
 
 ## Not tested
 
-- A real Android phone. Phone checks used an emulated screen size.
+- A real Android phone or an Android emulator. Phone checks used a phone-sized window on a computer.
 - Installing from the browser. That needs a phone with an HTTPS address, or a click on the desktop install button.
 - Firefox and Safari.
 - Screen readers.
