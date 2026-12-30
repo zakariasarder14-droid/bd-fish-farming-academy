@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="io.github.zakariasarder14droid.fishacademy"
+    android:versionCode="1"
+    android:versionName="1.2">
+
+    <!-- Only for source links and for the WebView. The app itself loads nothing from the internet. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- allowBackup is off: farm records leave the phone only when the user saves a backup file. -->
+    <application
+        android:allowBackup="false"
+        android:icon="@drawable/icon"
+        android:label="মৎস্য চাষ একাডেমি"
+        android:supportsRtl="false"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <activity
+            android:name=".MainActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>
