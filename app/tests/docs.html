@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Docs source</title></head><body>
+<script type="module">
+// Writes the generated documents from the app's own data. Saved to docs/ by tools/make_docs.py.
+import { SCHEMA, STORES, RELATIONS } from '../js/schema.js';
+import { REFS, CHECKED, READ } from '../data/refs.js';
+import { SPECIES, SPECIES_FIELDS } from '../data/species.js';
+import { PROTOCOLS } from '../data/protocols.js';
+import { DISEASES } from '../data/disease.js';
+import { LIVE_FOODS } from '../data/livefood.js';
+import { CHEMICALS } from '../data/safety.js';
+import { INGREDIENTS } from '../data/feed.js';
+import { EMERGENCIES } from '../data/emergency.js';
+import { WATER } from '../data/water.js';
+import { CALCS } from '../js/calc.js';
+import { LESSONS } from '../js/library.js';
+import { FIGURE_COUNT } from '../js/figures.js';
+
+const cell = v => String(v ?? '').replace(/\|/g, '/').replace(/\s*\n\s*/g, ' ');
+const table = (head, rows) => [`| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...rows.map(r => `| ${r.map(cell).join(' | ')} |`)].join('\n');
+const fields = SPECIES_FIELDS.map(f => (Array.isArray(f) ? f : [f.key, f.label]));
+const noRefs = list => list.filter(x => !x.refs?.length);
+const wildOnly = SPECIES.filter(s => s.refs?.length && s.refs.every(r => r.startsWith('fb-')));
+const names = (list, f = x => x.title ?? x.name ?? x.bn) => list.map(x => `- ${x.id}: ${f(x)}`).join('\n') || '- none';
+
+const database = `# Database
+
+Generated from \`app/js/schema.js\` by \`python tools/make_docs.py\`. Do not edit by hand.
+
+- Engine: IndexedDB, database \`fish-academy\`, one object store per entity, key \`id\`.
+- Every record also has \`id\`, \`createdAt\` and \`updatedAt\`.
+- ${STORES.length} stores and ${RELATIONS.length} relationships.
+- Rules checked on every save: required fields, number limits, dates, list values, that linked records exist, that a batch belongs to the chosen pond and a pond to the chosen farm, and that a female and a male fish are entered in the right place.
+- A record that others point to cannot be deleted until those are removed.
+- Backup is one JSON file with every store. Restore checks the whole file first and then replaces everything in one transaction.
+
+## Relationships
+
+${table(['Store', 'Field', 'Points to'], RELATIONS)}
+
+## Stores
+
+${STORES.map(s => `### ${s} (${SCHEMA[s].label})\n\n${table(['Field', 'Label', 'Type', 'Unit', 'Required', 'Rules'], SCHEMA[s].fields.map(f => [f.key, f.label, f.type === 'ref' ? `ref to ${f.ref}` : f.type, f.unit, f.required ? 'yes' : '', [f.min !== undefined && `min ${f.min}`, f.max !== undefined && `max ${f.max}`, f.integer && 'whole number', f.options?.join(', ')].filter(Boolean).join('; ')]))}`).join('\n\n')}
+`;
+
+const used = {};
+const mark = (kind, list) => list.forEach(x => (x.refs ?? []).forEach(r => (used[r] ??= []).push(`${kind} ${x.id}`)));
+mark('species', SPECIES); mark('protocol', PROTOCOLS); mark('disease', DISEASES); mark('live food', LIVE_FOODS); mark('chemical', CHEMICALS); mark('emergency', EMERGENCIES); mark('water', WATER); mark('calculator', CALCS); mark('lesson', LESSONS);
+const entries = Object.entries(REFS), grade = g => entries.filter(([, r]) => r.grade === g).length;
+const references = `# Reference list
+
+Generated from \`app/data/refs.js\`. Sources checked on ${CHECKED}.
+
+${entries.length} sources: ${grade('A')} grade A (government or intergovernmental), ${grade('B')} grade B (peer-reviewed), ${grade('C')} grade C (practical, news, or not read in full).
+
+${entries.map(([id, r]) => `## ${r.title}\n\n- ID: \`${id}\`\n- Author: ${r.author ?? 'not stated'}\n- Publisher: ${r.publisher ?? 'not stated'}\n- Year: ${r.year ?? 'not stated'}\n- URL: ${r.url ?? 'none'}\n- Section used: ${r.section ?? 'not stated'}\n- Grade: ${r.grade}\n- How much was read: ${{ full: 'the cited section', part: 'part of it', summary: 'a summary only' }[r.read] ?? READ[r.read] ?? 'not stated'}\n- Reviewed by an expert: no\n- Used in: ${used[id]?.join(', ') ?? 'text or tables only'}`).join('\n\n')}
+`;
+
+const status = `# Incomplete and unverified content
+
+Generated from the app's data by \`python tools/make_docs.py\`, with a short written part.
+
+**The app is not scientifically complete.** No fisheries expert has reviewed it. Every hormone, medicine, chemical and feed formula page needs review by a qualified person before anyone relies on it. Settings > বিষয়বস্তু পর্যালোচনা records those reviews.
+
+## Known gaps
+
+- Of the ${SPECIES.length} species, ${noRefs(SPECIES).length || 'none'} lack a source entirely, but ${wildOnly.length} have only natural-habitat facts from FishBase, which are not farming targets. Their pages show "not verified" for the rest. On average ${(SPECIES.reduce((a, s) => a + fields.filter(([k]) => s[k]).length, 0) / SPECIES.length).toFixed(1)} of ${fields.length} facts per species are filled. This is the largest gap.
+- No official list of approved aquaculture medicines was found. The app therefore gives no medicine doses, and marks products as banned, restricted or not verified, never as approved.
+- Rules on vannamei shrimp and on banned species come partly from news reports. Laws were read as summaries or search extracts, because the government law site did not open. Confirm both with the Department of Fisheries.
+- There are no photographs of species or diseases, because no licensed set was available. The app has ${FIGURE_COUNT} drawn figures and links to FAO disease pages.
+- Feed rate tables exist only for species with a published table. There is none for pangas, golda, shing or most small native fish, nor for larvae and broodstock.
+- Hormone doses for pabda, koi, Thai koi, grass carp and bighead carp, and pituitary extract for shing, are withheld, because the sources conflict, are printed unclearly or could not be read.
+- No checked method was found for culturing infusoria, tubifex or earthworms, for probiotic product quality, or for identifying bacterial strains without a laboratory.
+- Growth of Moina, and freshwater amounts for Chlorella and copepods, have no checked numbers.
+- Prices are examples only. No current market price was verified.
+- The assistant searches the stored content. It is not an online AI, does not read photos and does not diagnose.
+- Practical advice without a source is labelled ব্যবহারিক পরামর্শ inside the lessons.
+
+## Sources not read in full
+
+${entries.filter(([, r]) => r.read !== 'full').map(([id, r]) => `- \`${id}\`: ${r.title} (${r.read === 'part' ? 'partly read' : 'summary only'})`).join('\n')}
+
+## Species with natural-habitat facts only (FishBase)
+
+${names(wildOnly, x => `${x.bn} (${x.en})`)}
+
+## Lessons without a source
+
+${names(noRefs(LESSONS))}
+
+## Diseases without a source
+
+${names(noRefs(DISEASES))}
+
+## Other content without a source
+
+${names([...noRefs(LIVE_FOODS), ...noRefs(WATER), ...noRefs(EMERGENCIES), ...noRefs(CHEMICALS)])}
+
+## Species without any source
+
+${names(noRefs(SPECIES), x => `${x.bn} (${x.en})`)}
+
+## Species facts still missing
+
+The app shows "যাচাই করা তথ্য নেই" for each of these.
+
+${table(['Species', 'Filled', 'Missing'], SPECIES.map(s => { const miss = fields.filter(([k]) => !s[k]); return [`${s.bn} (${s.en})`, `${fields.length - miss.length} of ${fields.length}`, miss.map(f => f[1]).join(', ') || 'none']; }))}
+
+## Breeding protocols shown but blocked in the calculator
+
+${PROTOCOLS.filter(p => !p.calc).map(p => `- ${p.id}: ${p.agent ?? ''}`).join('\n') || '- none'}
+
+## Feed ingredients to check against the label
+
+${INGREDIENTS.filter(i => i.sure === false).map(i => `- ${i.name}`).join('\n') || '- none'}
+
+## High-risk lessons awaiting expert review
+
+${LESSONS.filter(l => l.high).map(l => `- ${l.id}: ${l.title}`).join('\n')}
+
+## High-risk calculators awaiting expert review
+
+${CALCS.filter(c => c.risk).map(c => `- ${c.id}: ${c.title}`).join('\n')}
+`;
+for (const [id, text] of Object.entries({ database, references, status })) { const p = document.createElement('pre'); p.id = id; p.textContent = text; document.body.append(p); }
+document.body.dataset.ready = 'yes';
+</script></body></html>
