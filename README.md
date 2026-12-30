@@ -2,6 +2,13 @@
 
 An offline Bengali web app for learning fish farming and keeping farm records. Plain HTML, CSS and JavaScript, with no build step and no packages to install.
 
+## Get the app
+
+- Phone or laptop: open <https://zakariasarder14-droid.github.io/bd-fish-farming-academy/app/> once with internet, then install it from the browser menu. It works offline afterwards.
+- Laptop copy (Windows): [download the zip](https://github.com/zakariasarder14-droid/bd-fish-farming-academy/archive/refs/heads/main.zip), extract it and double-click `start-windows.bat`.
+
+No fisheries expert has reviewed the content. Farm records stay in the browser of each device; nothing is sent anywhere.
+
 ## Run
 
 Windows: double-click `start-windows.bat`. It needs nothing installed.
