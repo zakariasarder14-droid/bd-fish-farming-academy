@@ -22,7 +22,8 @@ while ($server.IsListening) {
     $file = [IO.Path]::GetFullPath((Join-Path $root $path))
     if ([IO.Directory]::Exists($file)) { $file = Join-Path $file 'index.html' }
     $c.Response.Headers.Add('Cache-Control', 'no-cache')
-    if ($file.StartsWith($root, [StringComparison]::OrdinalIgnoreCase) -and [IO.File]::Exists($file)) {
+    if (-not $c.Request.IsLocal) { $c.Response.StatusCode = 403 }
+    elseif ($file.StartsWith($root, [StringComparison]::OrdinalIgnoreCase) -and [IO.File]::Exists($file)) {
       $bytes = [IO.File]::ReadAllBytes($file)
       $type = $types[[IO.Path]::GetExtension($file).ToLower()]
       $c.Response.ContentType = $(if ($type) { $type } else { 'application/octet-stream' })
