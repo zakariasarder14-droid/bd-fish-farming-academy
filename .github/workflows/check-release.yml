@@ -1,0 +1,33 @@
+name: Check the released APK
+# Downloads the signed APK from a new release, checks the signature, installs it on an emulator and opens it.
+on:
+  release:
+    types: [published]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Signature
+        run: |
+          curl -fsSLo app.apk "https://github.com/${{ github.repository }}/releases/download/${{ github.event.release.tag_name }}/fish-academy.apk"
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/*/ | grep -v rc | sort -V | tail -1)
+          "$tools/apksigner" verify --verbose --print-certs app.apk
+      - name: Install and open
+        run: |
+          sudo chmod 666 /dev/kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          image="system-images;android-34;google_apis;x86_64"
+          sdkmanager --install emulator platform-tools "$image" > /dev/null
+          echo no | avdmanager create avd -n phone -k "$image" -d pixel_5
+          nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
+          timeout 300 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'
+          sleep 10
+          adb install app.apk
+          adb shell am start -W -n io.github.zakariasarder14droid.fishacademy/.MainActivity
+          sleep 6
+          adb shell pidof io.github.zakariasarder14droid.fishacademy
+          adb shell uiautomator dump /sdcard/ui.xml
+          adb shell cat /sdcard/ui.xml | grep -q "জরুরি সাহায্য" && echo "The home screen is showing"

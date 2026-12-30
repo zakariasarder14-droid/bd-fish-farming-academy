@@ -1,0 +1,44 @@
+name: Android app
+# Builds the unsigned APK, tests the app on an emulator, and puts the results on the branch "apk-build".
+# The signing key is not on GitHub. The owner signs the file on their own computer with tools/sign_apk.py.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: bash android/build.sh
+      - name: Publish the unsigned file
+        run: |
+          mkdir result && cp build/fish-academy-unsigned.apk result/
+          cd result && git init -q -b apk-build
+          git config user.name "github-actions[bot]" && git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add origin "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}"
+          git add . && git commit -qm "Unsigned APK from ${{ github.sha }}" && git push -qf origin apk-build
+      - name: Start an emulator
+        run: |
+          sudo chmod 666 /dev/kvm
+          export PATH="$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          image="system-images;android-34;google_apis;x86_64"
+          sdkmanager --install emulator platform-tools "$image" > /dev/null
+          echo no | avdmanager create avd -n phone -k "$image" -d pixel_5
+          nohup emulator -avd phone -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
+          timeout 300 adb wait-for-device shell 'while [ -z "$(getprop sys.boot_completed)" ]; do sleep 2; done'
+          sleep 10
+      - name: Test on the emulator
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          set -o pipefail
+          python3 android/check.py build/test.apk result | tee result/check.txt
+      - name: Publish the test result
+        if: always()
+        run: |
+          cd result && git add . && git commit -qm "Emulator test" && git push -qf origin apk-build
