@@ -4,10 +4,14 @@ An offline Bengali web app for learning fish farming and keeping farm records. P
 
 ## Get the app
 
-- Phone or laptop: open <https://zakariasarder14-droid.github.io/bd-fish-farming-academy/app/> once with internet, then install it from the browser menu. It works offline afterwards.
-- Laptop copy (Windows): [download the zip](https://github.com/zakariasarder14-droid/bd-fish-farming-academy/archive/refs/heads/main.zip), extract it and double-click `start-windows.bat`.
+- Android phone (8 or newer): [fish-academy.apk](https://github.com/zakariasarder14-droid/bd-fish-farming-academy/releases/latest/download/fish-academy.apk)
+- Windows laptop: [FishAcademy.exe](https://github.com/zakariasarder14-droid/bd-fish-farming-academy/releases/latest/download/FishAcademy.exe), one file, nothing to install
+- Any phone or laptop, without a file: open <https://zakariasarder14-droid.github.io/bd-fish-farming-academy/app/> once with internet, then install it from the browser menu. It works offline afterwards.
+- Source copy for Windows: [download the zip](https://github.com/zakariasarder14-droid/bd-fish-farming-academy/archive/refs/heads/main.zip), extract it and double-click `start-windows.bat`.
 
-No fisheries expert has reviewed the content. Farm records stay in the browser of each device; nothing is sent anywhere.
+The two files do not come from an app store and carry no paid publisher certificate, so Windows and Android show a warning before the first start.
+
+No fisheries expert has reviewed the content. Farm records stay on each device; nothing is sent anywhere. The APK, the web link and the Windows copy each keep their own records. Use a backup file to move them.
 
 ## Run
 
@@ -29,6 +33,13 @@ Open `http://localhost:8080`. Tests are at `http://localhost:8080/tests/`.
 - `docs/04-content-status.md`: **what is missing or unverified. Read this before giving the app to farmers.**
 - `docs/05-user-manual-bn.md`: Bengali user manual, with installation
 - `docs/06-test-report.md`: what was tested and what was not
+
+## Building the app files
+
+- Windows: `python tools/build_windows.py` makes `dist/FishAcademy.exe` with the C# compiler that is part of Windows.
+- Android: `python tools/build_android.py <build-tools folder> <android.jar> <JDK folder>` builds, signs and checks `dist/fish-academy.apk`. It needs Android build-tools 34, Android platform 34 and a JDK 17, all unpacked from their zip files.
+- `.github/workflows/android.yml` builds the same app without the owner's key and tests it on an emulator. The result goes to the branch `apk-build`. Raise `versionCode` in `android/AndroidManifest.xml` for every new release.
+- The signing key is `private/fish-academy-key.pfx` on the owner's computer. **Never upload it, and keep a copy.** Without it, phones refuse updates and the app must be removed first, which deletes its records.
 
 ## After changing the app
 
