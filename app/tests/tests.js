@@ -19,6 +19,7 @@ import { ROUTES, NAV } from '../js/routes.js';
 import { REPORTS } from '../js/reports.js';
 
 const results = [];
+window.testProgress = { results, now: '' }; // shows where a run is, or where it stopped
 let group = '';
 // ?part=data and ?part=screens split the run in two, so both halves can run at once in separate tabs. No part runs everything.
 const PART = new URLSearchParams(location.search).get('part');
@@ -27,6 +28,7 @@ const skipped = g => (PART === 'data' && ONLY.screens.includes(g)) || (PART === 
 const G = name => { group = name; };
 async function T(name, fn) {
   if (skipped(group)) return;
+  window.testProgress.now = name;
   const t = performance.now(), row = { group, name, ok: true };
   try { await fn(); } catch (e) { row.ok = false; row.error = e.message; }
   row.ms = Math.round(performance.now() - t); results.push(row);
@@ -296,19 +298,20 @@ await T('every record form opens, saves and keeps every value', async () => {
 });
 
 G('Offline package');
+const home = new URL('../', location.href).pathname;
 await T('the offline list holds every file the app loads', async () => {
   const src = await (await fetch('../sw.js')).text(), files = [...src.match(/const FILES = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
   for (const f of files) ok((await fetch(`../${f}`)).ok, `missing file ${f}`);
-  const used = performance.getEntriesByType('resource').map(r => new URL(r.name).pathname).filter(p => /^\/(js|data)\//.test(p)).map(p => p.slice(1));
+  const used = performance.getEntriesByType('resource').map(r => new URL(r.name).pathname).filter(p => p.startsWith(home)).map(p => p.slice(home.length)).filter(p => /^(js|data)\//.test(p));
   ok(used.length > 15); for (const u of used) ok(files.includes(u), `not in offline list: ${u}`);
   ok(files.includes('js/main.js') && files.includes('css/app.css'));
 });
 await T('the offline version matches the files (run tools/set_version.py if this fails)', async () => {
   const src = await (await fetch('../sw.js')).text(), files = [...src.match(/const FILES = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map(m => m[1]), sha = async b => new Uint8Array(await crypto.subtle.digest('SHA-256', b));
-  const parts = await Promise.all(files.map(async f => sha(await (await fetch(`/${f}`, { cache: 'no-store' })).arrayBuffer()))), joined = new Uint8Array(parts.length * 32); parts.forEach((p, i) => joined.set(p, i * 32));
+  const parts = await Promise.all(files.map(async f => sha(await (await fetch(`../${f}`, { cache: 'no-store' })).arrayBuffer()))), joined = new Uint8Array(parts.length * 32); parts.forEach((p, i) => joined.set(p, i * 32));
   eq(src.match(/const VERSION = '([^']*)'/)[1], [...await sha(joined)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 12));
 });
-await T('the manifest has a name, start page and icons that load', async () => { const m = await (await fetch('../manifest.webmanifest')).json(); ok(m.name && m.start_url && m.display === 'standalone'); for (const i of m.icons) ok((await fetch(`/${i.src}`)).ok, i.src); });
+await T('the manifest has a name, start page and icons that load', async () => { const m = await (await fetch('../manifest.webmanifest')).json(); ok(m.name && m.start_url && m.display === 'standalone'); for (const i of m.icons) ok((await fetch(`../${i.src}`)).ok, i.src); });
 
 window.pagesCrawled = seen.size;
 indexedDB.deleteDatabase(TEST);
