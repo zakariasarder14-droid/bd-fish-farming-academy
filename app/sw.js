@@ -1,5 +1,5 @@
 // Offline copy of the whole app. After changing any file in FILES run: python tools/set_version.py
-const VERSION = '8192b55e8548';
+const VERSION = '4f33fde88a05';
 const CACHE = `fish-academy-${VERSION}`;
 const FILES = [
   './', 'css/app.css', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
